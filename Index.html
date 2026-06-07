@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeetingOS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #0d0d12; --paper: #f5f3ee; --cream: #ede9e0;
+      --accent: #c8502a; --accent2: #3a6b5c; --gold: #d4a843;
+      --mid: #8a8378; --light: #ccc8be; --card: #faf8f4;
+      --border: #d8d4c8; --shadow: 0 4px 24px rgba(13,13,18,0.08); --radius: 14px;
+    }
+    body { font-family: 'Sora', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+    .app { min-height: 100vh; display: flex; flex-direction: column; }
+    .header { background: var(--ink); color: var(--paper); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--accent); direction: ltr; }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-logo { width: 38px; height: 38px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .header p { font-size: 11px; color: var(--light); }
+    .header-hist { background: rgba(255,255,255,0.1); border: none; color: var(--paper); padding: 7px 14px; border-radius: 8px; font-size: 12px; font-family: 'Sora',sans-serif; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+    .header-hist:hover { background: rgba(255,255,255,0.2); }
+    .home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; gap: 40px; }
+    .home-title { text-align: center; }
+    .home-title h2 { font-size: 32px; font-weight: 700; letter-spacing: -1px; }
+    .home-title p { color: var(--mid); margin-top: 8px; font-size: 14px; }
+    .mode-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; direction: ltr; }
+    .mode-card { background: var(--card); border: 2px solid var(--border); border-radius: 20px; padding: 32px 28px; width: 280px; cursor: pointer; transition: all 0.25s; text-align: center; }
+    .mode-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--accent); }
+    .mode-card.b:hover { border-color: var(--accent2); }
+    .mode-icon { width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 18px; }
+    .mode-card.a .mode-icon { background: rgba(200,80,42,0.1); }
+    .mode-card.b .mode-icon { background: rgba(58,107,92,0.1); }
+    .mode-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+    .mode-card p { font-size: 12px; color: var(--mid); line-height: 1.6; }
+    .page { flex: 1; display: flex; flex-direction: column; padding: 20px; max-width: 860px; margin: 0 auto; width: 100%; gap: 18px; }
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; color: var(--mid); font-size: 13px; font-family: 'Sora',sans-serif; padding: 0; transition: color 0.2s; direction: ltr; align-self: flex-start; }
+    .back-btn:hover { color: var(--ink); }
+    .section-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mid); margin-bottom: 6px; }
+    .card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-size: 11px; font-weight: 600; font-family: 'IBM Plex Mono',monospace; }
+    .status-pill.idle { background: var(--cream); color: var(--mid); }
+    .status-pill.recording { background: rgba(200,80,42,0.12); color: var(--accent); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+    .dot.pulse { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+    .rec-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: 9px; font-size: 13px; font-weight: 600; font-family: 'Sora',sans-serif; cursor: pointer; border: none; transition: all 0.2s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #a84020; }
+    .btn-green { background: var(--accent2); color: #fff; }
+    .btn-green:hover { background: #2d5447; }
+    .btn-outline { background: none; border: 1.5px solid var(--border); color: var(--ink); }
+    .btn-outline:hover { border-color: var(--ink); }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+    .btn-danger { background: none; border: 1.5px solid #e05555; color: #e05555; }
+    .btn-danger:hover { background: #e05555; color: #fff; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .timer { font-family: 'IBM Plex Mono',monospace; font-size: 24px; font-weight: 500; letter-spacing: 2px; color: var(--accent); }
+    .transcript-box { background: var(--ink); color: #e8e4da; border-radius: 12px; padding: 16px 18px; font-family: 'IBM Plex Mono',monospace; font-size: 13px; line-height: 1.7; min-height: 110px; max-height: 230px; overflow-y: auto; white-space: pre-wrap; direction: rtl; }
+    .summary-box { background: var(--paper); border: 1.5px solid var(--border); border-radius: 12px; padding: 16px 18px; font-size: 14px; line-height: 1.8; white-space: pre-wrap; max-height: 320px; overflow-y: auto; direction: rtl; }
+    .spinner { width: 15px; height: 15px; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .tabs { display: flex; gap: 4px; background: var(--cream); border-radius: 10px; padding: 4px; }
+    .tab { flex: 1; padding: 7px 14px; border-radius: 7px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'Sora',sans-serif; background: none; color: var(--mid); transition: all 0.2s; }
+    .tab.active { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .upload-zone { border: 2px dashed var(--border); border-radius: 14px; padding: 28px; text-align: center; transition: all 0.2s; }
+    .upload-zone.drag { border-color: var(--accent); background: rgba(200,80,42,0.03); }
+    .upload-zone p { color: var(--mid); font-size: 13px; margin: 6px 0; }
+    .upload-icon { font-size: 28px; }
+    .upload-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    .upload-btn { padding: 9px 22px; background: var(--accent); color: #fff; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; font-family: 'Sora',sans-serif; cursor: pointer; transition: background 0.2s; }
+    .upload-btn:hover { background: #a84020; }
+    .upload-btn.green { background: var(--accent2); }
+    .upload-btn.green:hover { background: #2d5447; }
+    #fileInput { display: none; }
+    .items-list { display: flex; flex-direction: column; gap: 10px; }
+    .item-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+    .item-num { width: 26px; height: 26px; min-width: 26px; background: var(--ink); color: var(--paper); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: 'IBM Plex Mono',monospace; }
+    .item-body { flex: 1; }
+    .item-title { font-size: 12px; font-weight: 600; margin-bottom: 3px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .item-type-badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; }
+    .badge-image { background: rgba(212,168,67,0.15); color: #a07c1a; }
+    .badge-text { background: rgba(58,107,92,0.12); color: var(--accent2); }
+    .badge-audio { background: rgba(200,80,42,0.12); color: var(--accent); }
+    .item-desc { font-size: 12px; color: var(--mid); line-height: 1.5; }
+    .item-note { font-size: 11px; color: var(--ink); margin-top: 5px; font-style: italic; }
+    .overlay { position: fixed; inset: 0; background: rgba(13,13,18,0.6); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+    .dialog { background: var(--card); border-radius: 18px; padding: 26px; width: 100%; max-width: 440px; box-shadow: 0 24px 80px rgba(0,0,0,0.25); }
+    .dialog h3 { font-size: 17px; font-weight: 700; margin-bottom: 7px; }
+    .dialog p { font-size: 13px; color: var(--mid); line-height: 1.6; margin-bottom: 14px; }
+    .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    textarea.input { width: 100%; border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 12px; font-size: 13px; font-family: 'Sora',sans-serif; background: var(--paper); color: var(--ink); resize: vertical; outline: none; margin-bottom: 12px; direction: rtl; }
+    textarea.input:focus { border-color: var(--accent); }
+    .download-bar { background: rgba(58,107,92,0.08); border: 1.5px solid var(--accent2); border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .download-bar span { font-size: 13px; font-weight: 600; color: var(--accent2); }
+    .hint { font-size: 11px; color: var(--mid); margin-top: 7px; }
+    /* Permission dialog */
+    .perm-dialog { background: var(--card); border-radius: 20px; padding: 28px; width: 100%; max-width: 420px; box-shadow: 0 24px 80px rgba(0,0,0,0.25); }
+    .perm-dialog h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+    .perm-dialog p { font-size: 13px; color: var(--mid); line-height: 1.7; margin-bottom: 18px; }
+    .perm-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--cream); border-radius: 10px; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+    .perm-item span.icon { font-size: 20px; }
+    .perm-status { margin-right: auto; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+    .perm-ok { background: rgba(58,107,92,0.15); color: var(--accent2); }
+    .perm-no { background: rgba(200,80,42,0.12); color: var(--accent); }
+    /* API Key */
+    .apikey-screen { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px; }
+    .apikey-box { background:var(--card); border:1.5px solid var(--border); border-radius:16px; padding:28px; max-width:460px; width:100%; }
+    .apikey-box h2 { font-size:19px; font-weight:700; margin-bottom:8px; }
+    .apikey-box p { font-size:13px; color:var(--mid); line-height:1.7; margin-bottom:16px; }
+    .apikey-box input { width:100%; border:1.5px solid var(--border); border-radius:9px; padding:10px 12px; font-size:13px; font-family:'Sora',sans-serif; background:var(--paper); color:var(--ink); outline:none; margin-bottom:12px; direction:ltr; }
+    /* History */
+    .history-page { flex:1; display:flex; flex-direction:column; padding:20px; max-width:860px; margin:0 auto; width:100%; gap:16px; }
+    .hist-empty { text-align:center; color:var(--mid); padding:40px; font-size:14px; }
+    .hist-card { background:var(--card); border:1.5px solid var(--border); border-radius:12px; padding:16px 18px; display:flex; align-items:flex-start; gap:14px; cursor:pointer; transition:all 0.2s; }
+    .hist-card:hover { border-color:var(--accent); box-shadow:var(--shadow); }
+    .hist-icon { width:40px; height:40px; min-width:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+    .hist-icon.a { background:rgba(200,80,42,0.1); }
+    .hist-icon.b { background:rgba(58,107,92,0.1); }
+    .hist-body { flex:1; }
+    .hist-title { font-size:14px; font-weight:600; margin-bottom:3px; }
+    .hist-meta { font-size:11px; color:var(--mid); }
+    .hist-preview { font-size:12px; color:var(--mid); margin-top:5px; line-height:1.4; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    .hist-del { background:none; border:none; color:var(--light); cursor:pointer; font-size:16px; padding:4px; transition:color 0.2s; }
+    .hist-del:hover { color:#e05555; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="header">
+    <div class="header-left">
+      <div class="header-logo">🎙</div>
+      <div>
+        <h1>MeetingOS</h1>
+        <p>תמלול • סיכום • דוחות שטח</p>
+      </div>
+    </div>
+    <button class="header-hist" onclick="navigate('history')">📂 היסטוריה</button>
+  </header>
+  <div id="root"></div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let apiKey = localStorage.getItem("meetingos_apikey") || "";
+let currentMode = "home";
+let timerInterval = null, timerSeconds = 0;
+let mediaRecorder = null, recognition = null;
+let transcript = "", summary_a = "";
+let fieldItems = [], pendingFile = null, fieldSummary = "";
+let fieldRecorder = null, fieldRecChunks = [], fieldRecTimer = null;
+let fieldRecSeconds = 0, fieldRecording = false;
+let permMicOk = false, permFileDone = false;
+
+// ─── History helpers ──────────────────────────────────────────────────────────
+function getHistory() {
+  try { return JSON.parse(localStorage.getItem("meetingos_history") || "[]"); } catch { return []; }
+}
+function saveToHistory(entry) {
+  const h = getHistory();
+  h.unshift(entry);
+  if (h.length > 50) h.pop();
+  localStorage.setItem("meetingos_history", JSON.stringify(h));
+}
+function deleteFromHistory(id) {
+  const h = getHistory().filter(e => e.id !== id);
+  localStorage.setItem("meetingos_history", JSON.stringify(h));
+}
+
+// ─── API ──────────────────────────────────────────────────────────────────────
+async function callClaude(messages, system = "", maxTokens = 1000) {
+  const contents = messages.map(m => {
+    if (typeof m.content === "string")
+      return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] };
+    const parts = m.content.map(p => {
+      if (p.type === "text") return { text: p.text };
+      if (p.type === "image") return { inline_data: { mime_type: p.source.media_type, data: p.source.data } };
+      return null;
+    }).filter(Boolean);
+    return { role: "user", parts };
+  });
+  const body = { contents, generationConfig: { maxOutputTokens: maxTokens } };
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+  );
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(",")[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+function formatTime(sec) {
+  return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+}
+function el(id) { return document.getElementById(id); }
+function setText(id, txt) { const e=el(id); if(e) e.textContent=txt; }
+function show(id) { const e=el(id); if(e) e.classList.remove("hidden"); }
+function hide(id) { const e=el(id); if(e) e.classList.add("hidden"); }
+
+// ─── Router ───────────────────────────────────────────────────────────────────
+function navigate(mode) { currentMode = mode; render(); }
+
+function render() {
+  const root = el("root");
+  if (!apiKey) { root.innerHTML = renderApiKey(); return; }
+  if (currentMode === "home")    { root.innerHTML = renderHome(); return; }
+  if (currentMode === "a")       { root.innerHTML = renderModeA(); bindModeA(); return; }
+  if (currentMode === "b")       { root.innerHTML = renderModeB(); bindModeB(); return; }
+  if (currentMode === "history") { root.innerHTML = renderHistory(); return; }
+  if (currentMode === "hist_view") { root.innerHTML = renderHistView(); return; }
+}
+
+// ─── API Key ──────────────────────────────────────────────────────────────────
+function renderApiKey() {
+  return `<div class="apikey-screen">
+    <div class="apikey-box">
+      <h2>🔑 הגדרת API Key</h2>
+      <p>כדי שהאפליקציה תעבוד תצטרך מפתח API של Google Gemini.<br>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent)">קבל מפתח חינמי כאן ←</a><br><br>
+        ✅ חינמי, ללא כרטיס אשראי<br>המפתח נשמר רק במכשיר שלך.</p>
+      <input type="password" id="apikeyInput" placeholder="AIza..." />
+      <button class="btn btn-primary" onclick="saveApiKey()">שמור והתחל</button>
+    </div>
+  </div>`;
+}
+function saveApiKey() {
+  const val = el("apikeyInput").value.trim();
+  if (!val) return;
+  apiKey = val;
+  localStorage.setItem("meetingos_apikey", val);
+  navigate("home");
+}
+
+// ─── Home ─────────────────────────────────────────────────────────────────────
+function renderHome() {
+  const h = getHistory();
+  const recentHtml = h.slice(0,3).map(e => `
+    <div class="hist-card" onclick="viewHistEntry('${e.id}')">
+      <div class="hist-icon ${e.type}">${e.type==='a'?'🎙':'📍'}</div>
+      <div class="hist-body">
+        <div class="hist-title">${e.title}</div>
+        <div class="hist-meta">${e.date}</div>
+        <div class="hist-preview">${e.preview}</div>
+      </div>
+    </div>`).join("");
+  return `
+    <div class="home">
+      <div class="home-title">
+        <h2>בחר סוג פגישה</h2>
+        <p>שתי מתודות עבודה לניהול מידע מפגישות</p>
+      </div>
+      <div class="mode-cards">
+        <div class="mode-card a" onclick="startModeWithPerms('a')">
+          <div class="mode-icon">🎙</div>
+          <h3>פגישה פרונטלית / זום</h3>
+          <p>הקלטה חיה עם תמלול בזמן אמת וסיכום אוטומטי</p>
+        </div>
+        <div class="mode-card b" onclick="startModeWithPerms('b')">
+          <div class="mode-icon">📍</div>
+          <h3>פגישת שטח</h3>
+          <p>העלאת תמונות, טקסט והקלטות עם יצירת דוח מלא</p>
+        </div>
+      </div>
+      ${h.length ? `<div style="width:100%;max-width:580px">
+        <div class="section-label">פגישות אחרונות</div>
+        ${recentHtml}
+        ${h.length>3?`<button class="btn btn-outline btn-sm" onclick="navigate('history')" style="margin-top:10px">כל ההיסטוריה (${h.length})</button>`:''}
+      </div>` : ''}
+      <button class="btn btn-outline btn-sm" onclick="clearApiKey()">🔑 החלף API Key</button>
+    </div>`;
+}
+function clearApiKey() { localStorage.removeItem("meetingos_apikey"); apiKey=""; render(); }
+
+// ─── Permissions dialog ───────────────────────────────────────────────────────
+let _pendingMode = "";
+function startModeWithPerms(mode) {
+  _pendingMode = mode;
+  showPermDialog();
+}
+
+function showPermDialog() {
+  const existing = el("permOverlay");
+  if (existing) existing.remove();
+  const div = document.createElement("div");
+  div.className = "overlay";
+  div.id = "permOverlay";
+  div.innerHTML = `
+    <div class="perm-dialog">
+      <h3>🔐 בקשת הרשאות</h3>
+      <p>האפליקציה צריכה גישה לכלים הבאים כדי לעבוד:</p>
+      <div class="perm-item">
+        <span class="icon">🎙</span>
+        <span>מיקרופון – להקלטה ותמלול</span>
+        <span class="perm-status ${permMicOk?'perm-ok':'perm-no'}" id="micStatus">${permMicOk?'✓ אושר':'ממתין'}</span>
+      </div>
+      <div class="perm-item">
+        <span class="icon">📁</span>
+        <span>קבצים – להעלאת תמונות וטקסט</span>
+        <span class="perm-status perm-ok">✓ תמיד מאושר</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="requestMic()">אשר מיקרופון</button>
+        <button class="btn btn-green" id="continueBtn" onclick="proceedToMode()" ${permMicOk?'':'disabled'}>המשך ←</button>
+        <button class="btn btn-outline btn-sm" onclick="proceedToMode()">דלג</button>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+}
+
+async function requestMic() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach(t => t.stop());
+    permMicOk = true;
+    setText("micStatus", "✓ אושר");
+    el("micStatus").className = "perm-status perm-ok";
+    el("continueBtn").disabled = false;
+  } catch(e) {
+    setText("micStatus", "✗ נדחה");
+  }
+}
+
+function proceedToMode() {
+  const ov = el("permOverlay");
+  if (ov) ov.remove();
+  navigate(_pendingMode);
+}
+
+// ─── MODE A ───────────────────────────────────────────────────────────────────
+function renderModeA() {
+  return `<div class="page">
+    <button class="back-btn" onclick="stopRecordingA();navigate('home')">← חזרה</button>
+    <div>
+      <div class="section-label">פגישה פרונטלית / זום</div>
+      <h2 style="font-size:24px;font-weight:700">תמלול וסיכום פגישה</h2>
+    </div>
+    <div class="card">
+      <div class="rec-row">
+        <span class="status-pill idle" id="statusPill"><span class="dot" id="statusDot"></span> <span id="statusText">ממתין</span></span>
+        <span class="timer hidden" id="timerDisplay">00:00</span>
+        <button class="btn btn-primary" id="startBtn" onclick="startRecordingA()">▶ התחל הקלטה</button>
+        <button class="btn btn-outline hidden" id="stopBtn" onclick="stopRecordingA()">⏹ עצור</button>
+        <button class="btn btn-green hidden" id="summarizeBtn" onclick="summarizeA()">✦ צור סיכום</button>
+      </div>
+      <p class="hint" id="speechHint"></p>
+    </div>
+    <div id="tabsSection" class="hidden">
+      <div class="tabs">
+        <button class="tab active" id="tabTranscript" onclick="switchTab('transcript')">תמלול</button>
+        <button class="tab" id="tabSummary" onclick="switchTab('summary')">סיכום</button>
+      </div>
+      <div style="margin-top:10px">
+        <div id="panelTranscript">
+          <div class="transcript-box" id="transcriptBox"><span style="color:#555">ממתין לדיבור...</span></div>
+        </div>
+        <div id="panelSummary" class="hidden">
+          <div class="summary-box" id="summaryBox" style="color:var(--mid)">לחץ "צור סיכום" לאחר סיום ההקלטה</div>
+          <div id="downloadBarA" class="hidden" style="margin-top:10px">
+            <div class="download-bar">
+              <span>📄 הסיכום מוכן</span>
+              <button class="btn btn-green btn-sm" onclick="downloadSummaryA()">הורד</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindModeA() {
+  transcript = ""; summary_a = ""; timerSeconds = 0;
+  const hasSpeech = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  el("speechHint").textContent = hasSpeech ? "תמלול חי מופעל – דבר בעברית" : "הדפדפן לא תומך בתמלול חי.";
+}
+
+function startRecordingA() {
+  transcript = ""; summary_a = ""; timerSeconds = 0;
+  el("transcriptBox").innerHTML = '<span style="color:#555">ממתין לדיבור...</span>';
+  show("tabsSection");
+  el("statusPill").className = "status-pill recording";
+  el("statusDot").classList.add("pulse");
+  setText("statusText","מקליט...");
+  show("timerDisplay"); hide("startBtn"); show("stopBtn"); hide("summarizeBtn");
+  timerInterval = setInterval(() => { timerSeconds++; setText("timerDisplay", formatTime(timerSeconds)); }, 1000);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    recognition = new SR();
+    recognition.continuous = true; recognition.interimResults = true; recognition.lang = "he-IL";
+    let finalText = "";
+    recognition.onresult = e => {
+      let interim = "";
+      for (let i=e.resultIndex;i<e.results.length;i++) {
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+        else interim += e.results[i][0].transcript;
+      }
+      transcript = finalText + (interim?`[${interim}]`:"");
+      el("transcriptBox").textContent = transcript || "ממתין לדיבור...";
+    };
+    recognition.onerror = () => {};
+    recognition.start();
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.start();
+  }).catch(()=>{});
+}
+
+function stopRecordingA() {
+  clearInterval(timerInterval);
+  recognition?.stop(); mediaRecorder?.stop();
+  mediaRecorder?.stream?.getTracks().forEach(t=>t.stop());
+  el("statusPill").className = "status-pill idle";
+  el("statusDot").classList.remove("pulse");
+  setText("statusText","ממתין");
+  hide("timerDisplay"); hide("stopBtn"); show("startBtn");
+  if (transcript.trim()) show("summarizeBtn");
+}
+
+async function summarizeA() {
+  if (!transcript.trim()) return;
+  el("summarizeBtn").disabled = true;
+  el("summarizeBtn").innerHTML = '<span class="spinner"></span> מסכם...';
+  switchTab("summary");
+  el("summaryBox").textContent = "מסכם...";
+  try {
+    const result = await callClaude(
+      [{role:"user",content:`תמלול הפגישה:\n\n${transcript}\n\nצור סיכום מקצועי ומובנה בעברית כולל: נושאי הפגישה, נקודות עיקריות, החלטות שהתקבלו, ומשימות להמשך.`}],
+      "אתה עוזר מנהלי מקצועי. כתוב סיכומי פגישות בעברית בצורה מובנית.", 2000
+    );
+    summary_a = result;
+    el("summaryBox").textContent = result;
+    show("downloadBarA");
+    saveToHistory({ id: Date.now()+"", type:"a", title:"פגישה פרונטלית – " + new Date().toLocaleDateString("he-IL"), date: new Date().toLocaleString("he-IL"), preview: result.slice(0,120), content: result, transcript });
+  } catch(e) { el("summaryBox").textContent = "שגיאה: "+e.message; }
+  el("summarizeBtn").disabled = false;
+  el("summarizeBtn").innerHTML = "✦ צור סיכום";
+}
+
+function switchTab(tab) {
+  el("tabTranscript").classList.toggle("active", tab==="transcript");
+  el("tabSummary").classList.toggle("active", tab==="summary");
+  el("panelTranscript").classList.toggle("hidden", tab!=="transcript");
+  el("panelSummary").classList.toggle("hidden", tab!=="summary");
+}
+
+function downloadSummaryA() {
+  const blob = new Blob([summary_a], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `סיכום_פגישה_${new Date().toLocaleDateString("he-IL").replace(/\//g,"_")}.txt`;
+  a.click();
+}
+
+// ─── MODE B ───────────────────────────────────────────────────────────────────
+function renderModeB() {
+  return `<div class="page">
+    <button class="back-btn" onclick="navigate('home')">← חזרה</button>
+    <div>
+      <div class="section-label">פגישת שטח</div>
+      <h2 style="font-size:24px;font-weight:700">איסוף חומרים ויצירת דוח</h2>
+    </div>
+    <div class="upload-zone" id="dropZone">
+      <div class="upload-icon">📎</div>
+      <p>גרור קובץ לכאן, או בחר:</p>
+      <div class="upload-btns">
+        <button class="upload-btn" onclick="el('fileInput').click()">📁 קובץ / תמונה</button>
+        <button class="upload-btn green" id="recFieldBtn" onclick="toggleFieldRecording()">🎙 הקלט שמע</button>
+      </div>
+      <input type="file" id="fileInput" accept="image/*,audio/*,text/*,.txt,.pdf" />
+      <div id="fieldRecStatus" style="display:none;margin-top:14px;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap">
+        <span class="status-pill recording"><span class="dot pulse"></span> <span id="fieldRecTime">00:00</span></span>
+        <button class="btn btn-outline btn-sm" onclick="stopFieldRecording()">⏹ עצור ושמור</button>
+      </div>
+      <p style="font-size:11px;color:var(--light);margin-top:10px">תמונות • טקסט • PDF • הקלטות שמע</p>
+    </div>
+    <div id="analyzingMsg" class="card hidden">
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="spinner" style="color:var(--accent)"></span>
+        <span style="font-size:13px">מנתח קובץ...</span>
+      </div>
+    </div>
+    <div id="itemsSection" class="hidden">
+      <div class="section-label" id="itemsLabel">פריטים שנאספו</div>
+      <div class="items-list" id="itemsList"></div>
+    </div>
+    <button class="btn btn-green hidden" id="generateBtn" onclick="generateFieldReport()" style="align-self:flex-start">📋 צור דוח מסכם</button>
+    <div id="fieldSummarySection" class="hidden">
+      <div class="section-label">דוח מסכם</div>
+      <div class="summary-box" id="fieldSummaryBox"></div>
+      <div style="margin-top:10px">
+        <div class="download-bar">
+          <span>📄 הדוח מוכן</span>
+          <button class="btn btn-green btn-sm" onclick="downloadFieldReport()">הורד דוח</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay hidden" id="fileDialog">
+      <div class="dialog">
+        <h3 id="dialogFileName">📎 קובץ</h3>
+        <p id="dialogQuestion">האם קובץ זה שייך לסעיף הקודם או שהוא סעיף חדש?</p>
+        <textarea class="input" id="dialogNote" placeholder="הוסף הערה (אופציונלי)..." rows="3"></textarea>
+        <div class="dialog-actions">
+          <button class="btn btn-outline btn-sm hidden" id="addExistingBtn" onclick="addToExisting()">↩ קשור לסעיף קודם</button>
+          <button class="btn btn-primary btn-sm" onclick="addAsNew()">✦ סעיף חדש</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindModeB() {
+  fieldItems = []; pendingFile = null; fieldSummary = "";
+  const dz = el("dropZone");
+  dz.addEventListener("dragover", e=>{e.preventDefault();dz.classList.add("drag");});
+  dz.addEventListener("dragleave", ()=>dz.classList.remove("drag"));
+  dz.addEventListener("drop", e=>{e.preventDefault();dz.classList.remove("drag");if(e.dataTransfer.files[0])handleFieldFile(e.dataTransfer.files[0]);});
+  el("fileInput").addEventListener("change", e=>{if(e.target.files[0])handleFieldFile(e.target.files[0]);e.target.value="";});
+}
+
+function toggleFieldRecording() { if(fieldRecording) stopFieldRecording(); else startFieldRecording(); }
+
+async function startFieldRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    fieldRecChunks = []; fieldRecSeconds = 0;
+    fieldRecorder = new MediaRecorder(stream);
+    fieldRecorder.ondataavailable = e=>fieldRecChunks.push(e.data);
+    fieldRecorder.onstop = () => {
+      const blob = new Blob(fieldRecChunks,{type:"audio/webm"});
+      const file = new File([blob],`הקלטה_${new Date().toLocaleTimeString("he-IL").replace(/:/g,"_")}.webm`,{type:"audio/webm"});
+      handleFieldFile(file);
+    };
+    fieldRecorder.start(); fieldRecording = true;
+    el("fieldRecStatus").style.display = "flex";
+    el("recFieldBtn").textContent = "🔴 מקליט...";
+    el("recFieldBtn").style.background = "var(--accent)";
+    fieldRecTimer = setInterval(()=>{fieldRecSeconds++;setText("fieldRecTime",formatTime(fieldRecSeconds));},1000);
+  } catch(e) { alert("לא ניתן לגשת למיקרופון: "+e.message); }
+}
+
+function stopFieldRecording() {
+  if(!fieldRecorder) return;
+  clearInterval(fieldRecTimer); fieldRecording = false;
+  fieldRecorder.stop(); fieldRecorder.stream.getTracks().forEach(t=>t.stop());
+  el("fieldRecStatus").style.display = "none";
+  el("recFieldBtn").textContent = "🎙 הקלט שמע";
+  el("recFieldBtn").style.background = "var(--accent2)";
+}
+
+async function handleFieldFile(file) {
+  const type = file.type.startsWith("image/")?"image":file.type.startsWith("audio/")?"audio":"text";
+  let base64 = null;
+  if(type==="image") base64 = await fileToBase64(file);
+  pendingFile = {file,base64,type,name:file.name};
+  el("dialogFileName").textContent = "📎 "+file.name;
+  if(fieldItems.length===0){
+    el("dialogQuestion").textContent = "זהו הפריט הראשון. הוסף הערה אופציונלית:";
+    hide("addExistingBtn");
+  } else {
+    el("dialogQuestion").textContent = "האם קובץ זה קשור לסעיף הקודם, או שהוא סעיף חדש?";
+    show("addExistingBtn");
+  }
+  el("dialogNote").value = "";
+  el("fileDialog").classList.remove("hidden");
+}
+
+async function analyzeFile(fileObj) {
+  const {file,base64,type,name} = fileObj;
+  if(type==="image"&&base64) {
+    try { return await callClaude([{role:"user",content:[
+      {type:"image",source:{type:"base64",media_type:file.type,data:base64}},
+      {type:"text",text:"תאר בקצרה מה רואים בתמונה זו בהקשר לפגישה עסקית/שטח. ענה בעברית במשפט אחד עד שניים."}
+    ]}],"",300); } catch { return "תמונה שהועלתה"; }
+  }
+  if(type==="text"){try{const t=await file.text();return t.slice(0,400);}catch{return "קובץ טקסט";}}
+  return `קובץ שמע: ${name}`;
+}
+
+async function addAsNew() {
+  const note = el("dialogNote").value.trim();
+  el("fileDialog").classList.add("hidden");
+  show("analyzingMsg");
+  try {
+    const desc = await analyzeFile(pendingFile);
+    fieldItems.push({id:Date.now(),type:pendingFile.type,name:pendingFile.name,desc,note,attachments:[]});
+    renderFieldItems();
+  } finally { hide("analyzingMsg"); pendingFile=null; }
+}
+
+async function addToExisting() {
+  const note = el("dialogNote").value.trim();
+  el("fileDialog").classList.add("hidden");
+  show("analyzingMsg");
+  try {
+    const desc = await analyzeFile(pendingFile);
+    const last = fieldItems[fieldItems.length-1];
+    if(last) last.attachments.push({...pendingFile,desc,note});
+    renderFieldItems();
+  } finally { hide("analyzingMsg"); pendingFile=null; }
+}
+
+function renderFieldItems() {
+  if(!fieldItems.length) return;
+  show("itemsSection");
+  setText("itemsLabel",`פריטים שנאספו (${fieldItems.length})`);
+  el("itemsList").innerHTML = fieldItems.map((it,i)=>`
+    <div class="item-card">
+      <div class="item-num">${i+1}</div>
+      <div class="item-body">
+        <div class="item-title">${it.name}
+          <span class="item-type-badge badge-${it.type}">${it.type==="image"?"🖼 תמונה":it.type==="audio"?"🎙 שמע":"📄 טקסט"}</span>
+        </div>
+        <div class="item-desc">${it.desc}</div>
+        ${it.note?`<div class="item-note">💬 ${it.note}</div>`:""}
+        ${(it.attachments||[]).map(att=>`
+          <div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--border)">
+            <div class="item-title" style="font-size:11px">${att.name}
+              <span class="item-type-badge badge-${att.type}">${att.type==="image"?"🖼":att.type==="audio"?"🎙":"📄"}</span>
+            </div>
+            ${att.note?`<div class="item-note" style="font-size:11px">💬 ${att.note}</div>`:""}
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+  show("generateBtn");
+}
+
+async function generateFieldReport() {
+  if(!fieldItems.length) return;
+  const btn = el("generateBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> יוצר דוח...';
+  try {
+    const itemsText = fieldItems.map((it,i)=>`סעיף ${i+1} (${it.type==="image"?"תמונה":it.type==="audio"?"שמע":"טקסט"}): ${it.desc}${it.note?`\nהערה: ${it.note}`:""}`).join("\n\n");
+    fieldSummary = await callClaude(
+      [{role:"user",content:`להלן פריטים שנאספו בפגישת שטח:\n\n${itemsText}\n\nצור דוח מקצועי מלא בעברית הכולל: כותרת, תאריך, סיכום כללי, פירוט כל סעיף עם ממצאים והמלצות, וסיכום מסכם עם משימות להמשך.`}],
+      "אתה עוזר מנהלי מקצועי המתמחה בכתיבת דוחות שטח. כתוב בעברית בסגנון עסקי ברור.", 3000
+    );
+    el("fieldSummaryBox").textContent = fieldSummary;
+    show("fieldSummarySection"); hide("generateBtn");
+    saveToHistory({id:Date.now()+"",type:"b",title:"פגישת שטח – "+new Date().toLocaleDateString("he-IL"),date:new Date().toLocaleString("he-IL"),preview:fieldSummary.slice(0,120),content:fieldSummary,items:fieldItems.map(i=>i.name)});
+  } catch(e) { alert("שגיאה: "+e.message); btn.disabled=false; btn.innerHTML="📋 צור דוח מסכם"; }
+}
+
+function downloadFieldReport() {
+  const blob = new Blob([fieldSummary],{type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `דוח_שטח_${new Date().toLocaleDateString("he-IL").replace(/\//g,"_")}.txt`;
+  a.click();
+}
+
+// ─── HISTORY ──────────────────────────────────────────────────────────────────
+let _viewEntry = null;
+
+function renderHistory() {
+  const h = getHistory();
+  const items = h.length ? h.map(e=>`
+    <div class="hist-card" onclick="viewHistEntry('${e.id}')">
+      <div class="hist-icon ${e.type}">${e.type==='a'?'🎙':'📍'}</div>
+      <div class="hist-body">
+        <div class="hist-title">${e.title}</div>
+        <div class="hist-meta">${e.date}</div>
+        <div class="hist-preview">${e.preview}</div>
+      </div>
+      <button class="hist-del" onclick="delHist(event,'${e.id}')">🗑</button>
+    </div>`).join("") : `<div class="hist-empty">אין פגישות שמורות עדיין</div>`;
+  return `<div class="history-page">
+    <button class="back-btn" onclick="navigate('home')">← חזרה</button>
+    <div>
+      <div class="section-label">היסטוריה</div>
+      <h2 style="font-size:24px;font-weight:700">פגישות קודמות</h2>
+    </div>
+    ${h.length?`<div style="display:flex;justify-content:flex-end"><button class="btn btn-danger btn-sm" onclick="clearAllHistory()">מחק הכל</button></div>`:''}
+    <div>${items}</div>
+  </div>`;
+}
+
+function viewHistEntry(id) {
+  _viewEntry = getHistory().find(e=>e.id===id);
+  if(_viewEntry) navigate("hist_view");
+}
+
+function renderHistView() {
+  if(!_viewEntry) { navigate("history"); return ""; }
+  const e = _viewEntry;
+  return `<div class="page">
+    <button class="back-btn" onclick="navigate('history')">← היסטוריה</button>
+    <div>
+      <div class="section-label">${e.type==='a'?'פגישה פרונטלית':'פגישת שטח'}</div>
+      <h2 style="font-size:22px;font-weight:700">${e.title}</h2>
+      <p style="font-size:12px;color:var(--mid);margin-top:4px">${e.date}</p>
+    </div>
+    ${e.type==='a'&&e.transcript?`
+      <div>
+        <div class="section-label">תמלול</div>
+        <div class="transcript-box">${e.transcript}</div>
+      </div>`:''}
+    <div>
+      <div class="section-label">סיכום / דוח</div>
+      <div class="summary-box">${e.content}</div>
+    </div>
+    ${e.items?`<div><div class="section-label">פריטים שנאספו</div><div style="font-size:13px;color:var(--mid)">${e.items.join(" • ")}</div></div>`:''}
+    <div>
+      <button class="btn btn-green btn-sm" onclick="downloadHist()">הורד</button>
+      <button class="btn btn-danger btn-sm" style="margin-right:8px" onclick="delAndBack('${e.id}')">מחק</button>
+    </div>
+  </div>`;
+}
+
+function downloadHist() {
+  if(!_viewEntry) return;
+  const blob = new Blob([_viewEntry.content],{type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${_viewEntry.title.replace(/\s+/g,"_")}.txt`;
+  a.click();
+}
+
+function delHist(ev, id) {
+  ev.stopPropagation();
+  deleteFromHistory(id);
+  navigate("history");
+}
+
+function delAndBack(id) {
+  deleteFromHistory(id);
+  navigate("history");
+}
+
+function clearAllHistory() {
+  if(confirm("למחוק את כל ההיסטוריה?")) {
+    localStorage.removeItem("meetingos_history");
+    navigate("history");
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
